@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Neon Nomads — an open world game</title>
+<style>
+  :root {
+    --cyan: #39e6ff; --magenta: #ff3df0; --amber: #ffb347; --teal: #2affc4;
+    --violet: #b78cff; --green: #8dff5a; --panel: rgba(10, 8, 32, 0.82);
+    --line: rgba(120, 220, 255, 0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #07051a; }
+  body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #eaf6ff; }
+  #game { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; z-index: 5; pointer-events: none; user-select: none; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 0 18px rgba(57, 230, 255, 0.25); backdrop-filter: blur(2px); }
+  #hud-top-left { top: 12px; left: 12px; padding: 10px 14px; font-size: 15px; line-height: 1.55; }
+  #hud-top-left .relics { color: var(--cyan); font-weight: bold; letter-spacing: 1px; }
+  #hud-top-left .scrap { color: var(--amber); }
+  #hud-top-left .score { color: #fff; }
+  #hud-top-left .visited { color: var(--teal); font-size: 13px; }
+  #hud-top-right { top: 12px; right: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  #minimap { width: 180px; height: 180px; border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(8, 6, 28, 0.9); box-shadow: 0 0 18px rgba(183, 140, 255, 0.35); }
+  #health-wrap { width: 180px; padding: 7px 10px; font-size: 13px; }
+  #health-bar-outer { height: 10px; border-radius: 5px; background: #241a3a; margin-top: 4px; overflow: hidden; }
+  #health-bar { height: 100%; width: 100%; border-radius: 5px;
+    background: linear-gradient(90deg, #ff3d7e, #ff7ab8); transition: width 0.25s; }
+  #timer { font-size: 13px; color: #cfe9ff; }
+  #hint { left: 12px; bottom: 12px; padding: 8px 12px; font-size: 12.5px; line-height: 1.6; color: #bfe6ff; }
+  #hint b { color: #fff; }
+  #craft { right: 12px; bottom: 12px; display: flex; gap: 8px; pointer-events: auto; }
+  .craft-btn { pointer-events: auto; cursor: pointer; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--panel); color: #eaf6ff; padding: 8px 10px; font-size: 13px; font-family: inherit;
+    min-width: 86px; text-align: center; }
+  .craft-btn:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(57, 230, 255, 0.5); }
+  .craft-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
+  .craft-btn .cost { display: block; font-size: 11px; color: var(--amber); margin-top: 2px; }
+  #toast { left: 50%; top: 74px; transform: translateX(-50%); padding: 9px 18px; font-size: 15px;
+    color: #fff; text-align: center; opacity: 0; transition: opacity 0.3s; white-space: nowrap;
+    max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(10, 6, 40, 0.55) 0%, rgba(5, 2, 20, 0.88) 100%); }
+  .overlay.hidden { display: none; }
+  .card { max-width: 640px; width: min(92vw, 640px); padding: 34px 38px; text-align: center; }
+  .card h1 { font-size: 52px; letter-spacing: 6px; color: var(--cyan);
+    text-shadow: 0 0 24px rgba(57, 230, 255, 0.9), 0 0 60px rgba(255, 61, 240, 0.5); }
+  .card h2 { font-size: 30px; letter-spacing: 3px; margin-bottom: 6px; }
+  .card h2.win { color: var(--teal); text-shadow: 0 0 22px rgba(42, 255, 196, 0.8); }
+  .card h2.lose { color: #ff5d7e; text-shadow: 0 0 22px rgba(255, 61, 126, 0.8); }
+  .card .tag { color: var(--magenta); letter-spacing: 3px; font-size: 14px; margin: 6px 0 14px; }
+  .card p { font-size: 15px; line-height: 1.7; color: #d6ecff; margin: 8px 0; }
+  .card .controls { font-size: 13.5px; color: #a9c8e8; line-height: 1.9; }
+  .card .controls b { color: #fff; background: rgba(255,255,255,0.08); border: 1px solid var(--line);
+    border-radius: 5px; padding: 1px 7px; font-family: inherit; }
+  .big-btn { pointer-events: auto; cursor: pointer; margin-top: 18px; font-size: 19px; letter-spacing: 3px;
+    font-family: inherit; font-weight: bold; color: #06121f; border: none; border-radius: 12px;
+    padding: 13px 42px; background: linear-gradient(90deg, var(--cyan), var(--teal));
+    box-shadow: 0 0 26px rgba(57, 230, 255, 0.65); }
+  .big-btn:hover { filter: brightness(1.12); }
+  .stats { display: flex; justify-content: center; gap: 26px; margin: 12px 0 4px; font-size: 15px; flex-wrap: wrap; }
+  .stats span { color: #fff; } .stats label { color: #9db8d8; display: block; font-size: 12px; letter-spacing: 2px; }
+  #duel { z-index: 9; background: rgba(5, 2, 20, 0.45); }
+  #duel .card { padding: 26px 30px; }
+  #duel-bar-outer { height: 26px; border-radius: 13px; border: 2px solid var(--line); margin: 18px auto 8px;
+    position: relative; overflow: hidden; background: #160f33; max-width: 460px; }
+  #duel-zone { position: absolute; top: 0; bottom: 0; background: rgba(42, 255, 196, 0.55);
+    box-shadow: 0 0 16px rgba(42, 255, 196, 0.8); }
+  #duel-marker { position: absolute; top: -2px; bottom: -2px; width: 6px; margin-left: -3px;
+    background: #fff; box-shadow: 0 0 12px #fff; }
+  #duel-hint { font-size: 13px; color: #bfe6ff; }
+  #bigmap { z-index: 8; background: rgba(5, 2, 20, 0.92); flex-direction: column; gap: 10px; }
+  #bigmap canvas { border: 1px solid var(--line); border-radius: 12px; max-width: 92vw; max-height: 76vh; }
+  #bigmap .close-note { font-size: 13px; color: #9db8d8; }
+  @media (max-width: 640px) {
+    #hud-top-left { font-size: 12.5px; padding: 7px 10px; }
+    #minimap { width: 116px; height: 116px; }
+    #health-wrap { width: 116px; font-size: 11px; padding: 5px 7px; }
+    #hint { display: none; }
+    .craft-btn { min-width: 68px; padding: 7px 6px; font-size: 12px; }
+    .card { padding: 22px 18px; }
+    .card h1 { font-size: 34px; letter-spacing: 3px; }
+    .card h2 { font-size: 23px; }
+    .card p { font-size: 13.5px; }
+    #toast { font-size: 13px; top: 64px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud-top-left" class="hud panel">
+  <div class="relics" id="hud-relics">◆ RELICS 0 / 7</div>
+  <div class="scrap" id="hud-scrap">⚙ SCRAP 0</div>
+  <div class="score" id="hud-score">SCORE 0</div>
+  <div class="visited" id="hud-visited">LANDMARKS 0 / 7</div>
+</div>
+
+<div id="hud-top-right" class="hud">
+  <canvas id="minimap" width="180" height="180"></canvas>
+  <div id="health-wrap" class="panel">
+    <div>♥ INTEGRITY <span id="timer">00:00</span></div>
+    <div id="health-bar-outer"><div id="health-bar"></div></div>
+  </div>
+</div>
+
+<div id="hint" class="hud panel">
+  <b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>E</b> mount hoverbike &nbsp;·&nbsp; <b>1/2/3</b> craft gadget<br>
+  <b>SPACE</b> duel timing &nbsp;·&nbsp; <b>M</b> world map &nbsp;·&nbsp; collect all <b>7 relics</b> to win
+</div>
+
+<div id="craft" class="hud">
+  <button class="craft-btn" id="btn-pulse">◉ PULSE <span class="cost">3 scrap · [1]</span></button>
+  <button class="craft-btn" id="btn-shield">⛨ SHIELD <span class="cost">4 scrap · [2]</span></button>
+  <button class="craft-btn" id="btn-boost">» BOOST <span class="cost">2 scrap · [3]</span></button>
+</div>
+
+<div id="toast" class="hud panel"></div>
+
+<div id="duel" class="overlay hidden">
+  <div class="card panel">
+    <h2 id="duel-title">DUEL — VEX</h2>
+    <p id="duel-text">A rival wanderer challenges you! Stop the marker inside the green zone.</p>
+    <div id="duel-bar-outer"><div id="duel-zone"></div><div id="duel-marker"></div></div>
+    <p id="duel-hint">Press <b>SPACE</b> or click the bar when the marker is green.</p>
+  </div>
+</div>
+
+<div id="bigmap" class="overlay hidden">
+  <canvas id="bigmap-canvas" width="900" height="900"></canvas>
+  <div class="close-note">Press M or click anywhere to close the map</div>
+</div>
+
+<div id="start-screen" class="overlay">
+  <div class="card panel">
+    <h1>NEON NOMADS</h1>
+    <div class="tag">WANDER THE GLOWING DESERT · CLAIM THE RELICS</div>
+    <p>Seven ancient relics sleep across a neon desert the size of a small country.
+       Ride your hoverbike between glowing landmarks, scavenge scrap, craft gadgets,
+       and outwit the rival wanderers who want the relics for themselves.</p>
+    <p class="controls">
+      <b>WASD / ←↑→↓</b> move &nbsp; <b>E</b> mount / dismount hoverbike<br>
+      <b>1</b> Pulse — reveal relics &nbsp; <b>2</b> Shield — block a duel loss &nbsp; <b>3</b> Boost — burst of speed<br>
+      <b>SPACE</b> win duels &nbsp; <b>M</b> world map &nbsp; <b>Click</b> the craft buttons too
+    </p>
+    <p>Collect all <b>7 relics</b> to claim the desert. Lose all integrity and the desert keeps you.</p>
+    <button class="big-btn" id="btn-start">▶ &nbsp;START WANDERING</button>
+  </div>
+</div>
+
+<div id="end-screen" class="overlay hidden">
+  <div class="card panel">
+    <h2 id="end-title" class="win">WORLD CLAIMED</h2>
+    <p id="end-text">Every relic hums in your pack. The neon desert is yours, Nomad.</p>
+    <div class="stats">
+      <div><label>SCORE</label><span id="end-score">0</span></div>
+      <div><label>TIME</label><span id="end-time">00:00</span></div>
+      <div><label>RELICS</label><span id="end-relics">0 / 7</span></div>
+      <div><label>DUELS WON</label><span id="end-duels">0</span></div>
+    </div>
+    <button class="big-btn" id="btn-restart">↻ &nbsp;WANDER AGAIN</button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
