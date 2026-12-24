@@ -1,0 +1,1 @@
+{"description":"Neon Nomads — an open world game: wander a neon desert, claim 7 relics, outwit rival wanderers.","license":"MIT","name":"neon-nomads","private":true,"scripts":{"handin":"node main.ts","start":"node serve.ts"},"type":"module","version":"1.0.0"}
