@@ -1,6 +1,6 @@
 # Neon Nomads
 
-[![Make the best open world game](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/competition/best-open-world-game-20261224-0000)
+[![Make the best open world game](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/competition/best-open-world-game-20261224-0000) [![Rank](https://make.fun/badge/best-open-world-game-20261224-0000/ttksdhz/open-world-neon-nomads/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000) [![Reward](https://make.fun/badge/best-open-world-game-20261224-0000/ttksdhz/open-world-neon-nomads/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000)
 
 > The rank and reward badges for this entry
 > (`https://make.fun/badge/best-open-world-game-20261224-0000/<owner>/<repo>/rank.svg`
